@@ -36,7 +36,9 @@ namespace fcore {
             return process(std::get<load_constant_instruction>(var));
         } else if(std::holds_alternative<ternary_instruction>(var)){
             return process(std::get<ternary_instruction>(var));
-        } else if( std::holds_alternative<independent_instruction>(var) || std::holds_alternative<pseudo_instruction>(var)){
+        } else if(std::holds_alternative<independent_instruction>(var)){
+            return process(std::get<independent_instruction>(var));
+        } else if(std::holds_alternative<pseudo_instruction>(var)){
             return {element};
         } else {
             invariant_violated("unknown instruction type in the stall insertion pass");
@@ -116,6 +118,17 @@ namespace fcore {
         result.emplace_back(node);
         operations_tracker[dest] =  get_latency(node.get_opcode());
         advance_tracker(dest);
+        return result;
+    }
+
+    // the core is done as soon as stop is decoded, and drops the results that are still in the pipeline, so stop waits
+    // for all of them to be written
+    std::vector<instruction_variant> stall_insertion::process(independent_instruction node) {
+        std::vector<instruction_variant> result;
+        if(node.get_opcode() == opcode_stop) {
+            for(size_t reg = 0; reg < operations_tracker.size(); reg++) get_stalls(reg, result);
+        }
+        result.emplace_back(node);
         return result;
     }
 

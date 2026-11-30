@@ -39,6 +39,7 @@ namespace fcore{
         std::vector<instruction_variant> process(const conversion_instruction &node);
         std::vector<instruction_variant> process(const load_constant_instruction &node);
         std::vector<instruction_variant> process(const ternary_instruction &node);
+        std::vector<instruction_variant> process(independent_instruction node);
 
         std::array<uint8_t, 1<<fcore_register_address_width> operations_tracker;
         uint8_t active_channels;
