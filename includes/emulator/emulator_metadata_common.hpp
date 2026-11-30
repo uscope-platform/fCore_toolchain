@@ -173,6 +173,13 @@ namespace fcore {
     };
 
 
+    /// A result the emulator wrote to a register, and the instruction it comes from
+    struct emulator_writeback {
+        uint32_t instruction;
+        uint32_t destination;
+        uint32_t data;
+    };
+
     class debug_checkpoint{
     public:
         std::string status;
@@ -183,6 +190,8 @@ namespace fcore {
         bool completed_round;
         std::string next_program;
         std::map<std::string, uint32_t> inputs;
+        /// what the last instruction that ran wrote to the registers, when the pipeline let a result out
+        std::vector<emulator_writeback> writebacks;
 
 
     };

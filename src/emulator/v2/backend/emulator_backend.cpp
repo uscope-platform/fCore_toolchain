@@ -94,6 +94,7 @@ namespace fcore::emulator_v2{
     result<void> emulator_backend::queue_result(result<operation_result> op) {
         if(!op) return fail(std::move(op).error());
         results_pipeline.push_back(op.value());
+        results_pipeline.back().instruction = current_instruction;
         return {};
     }
 
@@ -116,12 +117,14 @@ namespace fcore::emulator_v2{
                 break;
             case isa_load_constant_instruction:
                 results_pipeline.push_back(run_load_constant_instruction(operands[0], prog[current_instruction].load_constant));
+                results_pipeline.back().instruction = current_instruction;
                 break;
             default:
                 break;
         }
         if(!issued) return issued;
-        std::vector<operation_result> retire_set;
+        retire_set.clear();
+        last_writeback.reset();
         std::erase_if(results_pipeline, [&](operation_result& res) {
             if(res.pipeline_del == 0 || (active_channels > 1 && res.pipeline_del< active_channels)) {
                 retire_set.push_back(res);
@@ -135,6 +138,7 @@ namespace fcore::emulator_v2{
         if (!retire_set.empty()){
             const auto wb_op = solve_writeback_conflict(retire_set);
             working_memory[wb_op.destination] = wb_op.data;
+            last_writeback = wb_op;
         }
         return {};
     }
@@ -372,6 +376,9 @@ namespace fcore::emulator_v2{
         ret.completed_round = round_complete;
         ret.memory_view = std::vector(working_memory.begin(), working_memory.end());
         ret.breakpoint = current_instruction;
+        if(last_writeback.has_value()) {
+            ret.writebacks.push_back({last_writeback->instruction, last_writeback->destination, last_writeback->data});
+        }
         if(round_complete)
             ret.status = "complete";
         else

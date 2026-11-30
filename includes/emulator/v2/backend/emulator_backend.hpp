@@ -42,6 +42,8 @@ namespace fcore::emulator_v2{
         uint32_t destination;
         uint8_t pipeline_del;
         opcode_table_t opcode;
+        /// the instruction the result comes from
+        uint32_t instruction = 0;
     };
 
     /// A round either completes, nothing is returned, or hits a breakpoint, in which case the checkpoint is returned.
@@ -121,6 +123,9 @@ namespace fcore::emulator_v2{
         std::span<uint32_t> common_io;
 
         std::vector<operation_result> results_pipeline;
+        // the results that leave the pipeline in an instruction, kept to not allocate it every time, and the one written
+        std::vector<operation_result> retire_set;
+        std::optional<operation_result> last_writeback;
 
         std::set<uint32_t> breakpoints;
 
