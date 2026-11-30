@@ -63,8 +63,9 @@ namespace fcore::emulator_v2 {
     }
 
     uint32_t executor_base::execute_bset(uint32_t a, uint32_t b, uint32_t c){
+        // as the core: the bit is the one of the lowest 5 bits of b, and it takes the lowest bit of c
         std::bitset<32> bits(a);
-        bits[b] = c;
+        bits[b & 31] = c & 1;
         return bits.to_ulong();
     }
 
