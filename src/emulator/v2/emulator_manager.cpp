@@ -631,7 +631,8 @@ namespace fcore::emulator_v2 {
         fuzz_program.binary = pkg.binary;
         fuzz_program.program_length = {};
         program_bundle fuzz_bundle;
-        fuzz_bundle.name = "fuzz_gadget";
+        // the runner is looked up by the name of its program, which has to be the id of the core
+        fuzz_bundle.name = core_id;
         fuzz_bundle.sampling_frequency = 1e3;
         fuzz_bundle.active_channels = 1;
         fuzz_bundle.execution_order = 1;
