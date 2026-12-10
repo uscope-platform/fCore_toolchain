@@ -45,6 +45,9 @@ namespace fcore {
             // different on every channel, so that a channel that gets the value of another one shows
             for (int channel = 0; channel < config.n_channels; channel++) result.inputs[reg_n].push_back(rng.generate_float());
         }
+        if (config.common_io){
+            for (uint32_t cell = 1; cell < common_io_cells; cell++) result.common_io[cell] = rng.generate_float();
+        }
         auto size = rng.generate_int({config.min_program_size, config.max_program_size});
 
         for (int i = 0; i < size; i++) {
@@ -89,9 +92,15 @@ namespace fcore {
 
         std::map<std::string, std::vector<uint32_t>> dma_map;
 
-        for(auto &item:dma_map){
-            io_map_entry e(-1,item.second[0],"m");
-            amap->insert({item.first, {e}});
+        // the common io is written through the DMA, so the program has to map an address to each of its cells
+        if (config.common_io){
+            for (uint32_t cell = 1; cell < common_io_cells; cell++){
+                auto name = "common_" + std::to_string(cell);
+                io_map_entry e(-1, cell, "m");
+                e.common_io = true;
+                dma_map[name] = {cell};
+                amap->insert({name, {e}});
+            }
         }
         binary_generator writer;
         writer.process_stream(program_stream, dma_map, amap, false);
@@ -120,17 +129,26 @@ namespace fcore {
     conversion_instruction fuzzer::generate_conversion_instruction(opcode_table_t op, uint32_t dest, std::vector<unsigned int>& available_inputs){
         std::string dst = "r" + std::to_string(dest);
         return {op,
-            std::make_shared<variable>(generate_register(available_inputs)),
+            generate_operand(available_inputs),
             std::make_shared<variable>(dst)
         };
     }
 
     register_instruction fuzzer::generate_register_instruction(opcode_table_t op, uint32_t dest, std::vector<unsigned int>& available_inputs){
         std::string dst = "r" + std::to_string(dest);
+        // bset takes all of its operands from the registers, it writes the first one
+        if (op == opcode_bset){
+            return {
+                op,
+                std::make_shared<variable>(generate_register(available_inputs)),
+                std::make_shared<variable>(generate_register(available_inputs)),
+                std::make_shared<variable>(dst)
+            };
+        }
         return {
             op,
-            std::make_shared<variable>(generate_register(available_inputs)),
-            std::make_shared<variable>(generate_register(available_inputs)),
+            generate_operand(available_inputs),
+            generate_operand(available_inputs),
             std::make_shared<variable>(dst)
         };
     }
@@ -151,10 +169,21 @@ namespace fcore {
         return {
             op,
             std::make_shared<variable>(dst),
-            std::make_shared<variable>(generate_register(available_inputs)),
-            std::make_shared<variable>(generate_register(available_inputs)),
+            generate_operand(available_inputs),
+            generate_operand(available_inputs),
             std::make_shared<variable>(dst)
         };
+    }
+
+    std::shared_ptr<variable> fuzzer::generate_operand(std::vector<unsigned int>& available_inputs) {
+        if (!config.common_io || rng.generate_int({0, 3}) != 0) {
+            return std::make_shared<variable>(generate_register(available_inputs));
+        }
+        auto cell = rng.generate_int({1, common_io_cells - 1});
+        auto operand = std::make_shared<variable>("r" + std::to_string(cell) + "c");
+        operand->set_variable_class({variable_input_type, true});
+        operand->set_bound_reg(cell);
+        return operand;
     }
 
     std::string fuzzer::generate_register(std::vector<unsigned int>& available_inputs) {
@@ -171,6 +200,9 @@ namespace fcore {
             r_stream << fmt::format("r{} = {}", reg, values.front());
             for (size_t channel = 1; channel < values.size(); channel++) r_stream << fmt::format(", {}", values[channel]);
             r_stream << "\n";
+        }
+        for (auto &[cell, value]: pkg.common_io){
+            r_stream << fmt::format("r{}c = {}\n", cell, value);
         }
         for (auto &instr: s){
             r_stream <<  instr.to_c() + "\n";

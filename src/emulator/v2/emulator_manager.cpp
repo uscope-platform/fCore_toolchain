@@ -687,6 +687,10 @@ namespace fcore::emulator_v2 {
         if(!runner) return fail(std::move(runner).error());
         runners->insert({core_id, runner.value()});
 
+        for(const auto &[cell, value] : pkg.common_io){
+            if(auto set = runners->at(core_id).set_common_io(cell, std::bit_cast<uint32_t>(value)); !set) return set;
+        }
+
         runners->at(core_id).set_active_channels(fuzz_bundle.active_channels);
         if(auto added = sequencer.add_core(core_id, fuzz_bundle.sampling_frequency, fuzz_bundle.execution_order, fuzz_bundle.active_channels); !added) return added;
         sequencer.setup_run(1e-3);

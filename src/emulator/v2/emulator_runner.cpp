@@ -103,6 +103,14 @@ namespace fcore::emulator_v2 {
     }
 
 
+    result<void> emulator_runner::set_common_io(uint32_t cell, uint32_t value) {
+        if(cell >= common_io_memory.size()) {
+            return fail(error_code::invalid_argument, "Core " + core_name + " has no common io cell " + std::to_string(cell));
+        }
+        common_io_memory[cell] = value;
+        return {};
+    }
+
     result<void> emulator_runner::set_constant_input(const std::string &name, uint32_t channel, double value) {
         for(auto &in: program.input) {
             if(in.name != name) continue;

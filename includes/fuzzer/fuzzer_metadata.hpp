@@ -33,6 +33,8 @@ struct fuzzer_config {
     std::pair<float, float> rng_float_params;
     /// how many channels the core runs each program on, the stalls the program needs depend on it
     uint8_t n_channels = 1;
+    /// some of the operands are read from the common io, which all the channels share, instead of a register
+    bool common_io = false;
 };
 
 struct fuzzing_package {
@@ -40,6 +42,8 @@ struct fuzzing_package {
     /// the values each input register starts with, one for every channel, or a single one that all of them get
     std::map<uint32_t, std::vector<float>> inputs;
     std::string reference;
+    /// the values of the common io cells, empty when the program does not use them. Cell 0 can not be written
+    std::map<uint32_t, float> common_io;
     /// the number of channels the binary is compiled for
     uint8_t n_channels = 1;
 };

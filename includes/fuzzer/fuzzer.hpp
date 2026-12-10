@@ -45,6 +45,8 @@ namespace fcore{
         explicit fuzzer(const fuzzer_config &config);
         static void generate_reference_model(fuzzing_package &pkg, const instruction_stream &s);
         std::vector<uint32_t> compile_binary(const instruction_stream &s);
+        /// a register that has been written, or, when the common io is fuzzed, now and then one of its cells
+        std::shared_ptr<variable> generate_operand(std::vector<unsigned int>& available_inputs);
         instruction_variant generate_instruction(uint32_t dest, std::vector<uint32_t>& active_registers);
         conversion_instruction generate_conversion_instruction(opcode_table_t op, uint32_t dest, std::vector<unsigned int>& available_inputs);
         register_instruction generate_register_instruction(opcode_table_t op, uint32_t dest, std::vector<unsigned int>& available_inputs);
@@ -63,6 +65,7 @@ namespace fcore{
             opcode_csel
         };
         std::array<size_t, 4> opcode_inputs_bounds = {1, 8, 21, 22};
+        static constexpr uint32_t common_io_cells = 32;
         fuzzer_rng rng;
         fuzzer_config config;
     };

@@ -20,6 +20,7 @@
 #include "fuzzer/fuzzer.hpp"
 #include "emulator/v2/emulator_manager.hpp"
 #include "backend/binary_generator.hpp"
+#include "frontend/binary_loader.hpp"
 #include "result_helpers.hpp"
 namespace fcore {
     TEST( fuzzer, program_generation) {
@@ -252,4 +253,69 @@ TEST(fuzzer, stepping_goes_through_every_channel) {
     }
     EXPECT_EQ(results, (std::vector<float>{5.0f, 13.0f, 103.0f}));
 }
+}
+
+namespace fcore {
+    // the core looks for the common io flag of the only operand in the same bit as the one of the first of two
+    TEST(fuzzer, common_io_flag_of_a_one_operand_instruction) {
+        auto source = std::make_shared<variable>("r5c");
+        conversion_instruction instruction(opcode_abs, source, std::make_shared<variable>("r3"));
+        auto raw = instruction.emit()[0];
+        EXPECT_TRUE(get_common_io_flags(raw)[0]);
+
+        binary_loader loader;
+        ASSERT_TRUE(loader.load_program(std::vector<uint32_t>{0x10001, 0xc, 0xc, 0xc, raw, 0xc}));
+        auto stream = loader.get_program_stream();
+        EXPECT_EQ(std::get<conversion_instruction>(stream[0].get_content()).get_source()->get_name(), "r5c");
+    }
+
+    TEST(fuzzer, programs_read_the_common_io) {
+        fuzzer_config cfg;
+        cfg.rng_seed = 7;
+        cfg.rng_float_params = {125, 20};
+        cfg.max_program_size = 60;
+        cfg.active_regs = 9;
+        cfg.common_io = true;
+        auto created = fuzzer::create(cfg);
+        ASSERT_TRUE(created);
+        auto f = created.value();
+
+        uint32_t common_operands = 0;
+        for(int i = 0; i < 20; i++){
+            auto pkg = f.generate_binary();
+            ASSERT_EQ(pkg.common_io.size(), 31);
+            binary_loader loader;
+            ASSERT_TRUE(loader.load_program(pkg.binary));
+            // every cell has an address it is written through
+            EXPECT_EQ(loader.get_common_io_mapping().size(), 31);
+            for(auto instruction : loader.get_program_stream()){
+                auto raw = instruction.emit()[0];
+                if(instruction.get_opcode() == opcode_nop || instruction.get_opcode() == opcode_stop || instruction.get_opcode() == opcode_ldc) continue;
+                auto flags = get_common_io_flags(raw);
+                common_operands += flags[0] + flags[1] + flags[2];
+            }
+            ASSERT_TRUE(f.emulate(pkg));
+        }
+        EXPECT_GT(common_operands, 50);
+    }
+
+    // a program that copies a cell to a register
+    TEST(fuzzer, the_emulator_reads_the_common_io_of_the_package) {
+        instruction_stream program;
+        program.push_back(instruction_variant(register_instruction(opcode_or, std::make_shared<variable>("r5c"),
+            std::make_shared<variable>("r0"), std::make_shared<variable>("r3"))));
+        for(int i = 0; i < 4; i++) program.push_back(instruction_variant(independent_instruction(opcode_nop)));
+        program.push_back(instruction_variant(independent_instruction(opcode_stop)));
+        binary_generator writer;
+        writer.process_stream(program, false);
+
+        fuzzing_package pkg;
+        pkg.binary = writer.generate_hex(false);
+        pkg.common_io[5] = 42.5f;
+        emulator_v2::emulator_manager emulator;
+        ASSERT_TRUE(emulator.set_fuzz_package("fuzz_core", pkg));
+        ASSERT_TRUE(emulator.emulate());
+        auto memory = expect_value(emulator.dump_memory("fuzz_core", 0));
+        EXPECT_EQ(memory[3], std::bit_cast<uint32_t>(42.5f));
+    }
 }

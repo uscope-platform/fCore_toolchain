@@ -61,6 +61,8 @@ namespace fcore::emulator_v2 {
         void set_live_mode(bool live){ live_mode = live; }
         /// Changes the value of a constant input, from the next time the inputs are applied
         [[nodiscard]] result<void> set_constant_input(const std::string &name, uint32_t channel, double value);
+        /// Writes the raw bits of a cell of the common io
+        [[nodiscard]] result<void> set_common_io(uint32_t cell, uint32_t value);
 
         std::map<std::string, uint32_t> get_inputs() {return current_inputs;}
 
