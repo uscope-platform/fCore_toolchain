@@ -110,8 +110,8 @@ namespace fcore {
         result.emplace_back(node);
         operations_tracker[dest] =  get_latency(opcode_ldc);
         advance_tracker(dest);
-        // with one channel the core spends a second cycle on ldc, to step over the constant
-        if(active_channels == 1) advance_tracker(-1);
+        // with one or two channels the core spends a second pass over them on ldc, to step over the constant
+        if(active_channels <= 2) advance_tracker(-1);
         return result;
     }
 

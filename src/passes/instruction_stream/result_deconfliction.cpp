@@ -38,7 +38,7 @@ namespace fcore {
     }
 
     std::optional<instruction_stream> result_deconfliction::deconflict(instruction_stream& in){
-        // with one channel the core spends a second cycle on each ldc, which delays everything after it
+        // with one or two channels the core spends a second pass over them on each ldc, which delays everything after it
         int extra_cycles = 0;
         for (int i = 0; i< in.size(); i++){
             auto opcode = in[i].get_opcode();
@@ -54,7 +54,7 @@ namespace fcore {
                 }
                 allocated_writeback_slots[writeback_index] = true;
             }
-            if(opcode == opcode_ldc && active_channels == 1) extra_cycles++;
+            if(opcode == opcode_ldc && active_channels <= 2) extra_cycles += active_channels;
         }
         return in;
     }

@@ -125,8 +125,8 @@ namespace fcore::emulator_v2{
         if(!issued) return issued;
         last_writebacks.clear();
         advance_pipeline();
-        // with one channel the core spends a second cycle on ldc, to step over the constant
-        if(fcore_opcodes_reverse[opcode] == opcode_ldc && active_channels == 1) advance_pipeline();
+        // with one or two channels the core spends a second pass over them on ldc, to step over the constant
+        if(fcore_opcodes_reverse[opcode] == opcode_ldc && active_channels <= 2) advance_pipeline();
         return {};
     }
 

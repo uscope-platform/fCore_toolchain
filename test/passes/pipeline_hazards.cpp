@@ -412,7 +412,7 @@ TEST(pipeline_hazards, ldc_after_mul) {
     writer.process_stream(program_stream, true);
 
     std::vector<uint32_t> result = writer.get_code();
-    std::vector<uint32_t> gold_standard = {0x408c3, 0x26,0x3F800000, 0, 0, 0x60843};
+    std::vector<uint32_t> gold_standard = {0x408c3, 0x26,0x3F800000, 0, 0x60843};
     ASSERT_EQ(result, gold_standard);
 }
 
@@ -520,4 +520,30 @@ TEST(pipeline_hazards, writes_to_a_register_land_in_program_order) {
     // four stalls, the difference between the latencies of the two
     ASSERT_EQ(program_stream.size(), 6);
     EXPECT_EQ(program_stream[5].get_opcode(), opcode_and);
+}
+
+// with two channels ldc takes two passes over them, which moves the popcnt after it clear of the results of the mul
+TEST(pipeline_hazards, deconfliction_counts_the_second_pass_of_ldc_on_two_channels) {
+
+    auto reg = [](const std::string &name, uint32_t n) {
+        auto v = std::make_shared<variable>(name);
+        v->set_bound_reg(n);
+        return v;
+    };
+    auto const_var = std::make_shared<variable>("constant",4.5f);
+
+    // the mul writes in the cycles 6 and 7. The popcnt, which takes 3, is issued in the cycle 2 + 4 = 6 after the ldc,
+    // so it writes in the cycles 9 and 10 and is left where it is
+    instruction_stream program_stream;
+    program_stream.push_back(instruction_variant(register_instruction(opcode_mul, reg("r1", 1), reg("r2", 2), reg("r3", 3))));
+    program_stream.push_back(instruction_variant(load_constant_instruction(opcode_ldc, reg("r4", 4), const_var)));
+    program_stream.push_back(instruction_variant(conversion_instruction(opcode_popcnt, reg("r1", 1), reg("r5", 5))));
+
+    auto ic =  std::make_shared<instrumentation_core>();
+
+    stream_pass_manager sman( ic, stream_pass_manager::asm_language, 2);
+    auto pass_outcome = sman.apply_pass(program_stream, std::make_shared<result_deconfliction>(2));
+    ASSERT_TRUE(pass_outcome);
+
+    ASSERT_EQ(pass_outcome.value().size(), 3);
 }
