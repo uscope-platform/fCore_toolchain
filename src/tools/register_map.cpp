@@ -80,6 +80,11 @@ namespace fcore{
     }
 
     void register_map::add_bound_identifier(const std::shared_ptr<variable> & var, int reg) {
+        // a common io cell stays one, a register with the same number is something else
+        if(var->get_variable_class().common_io) {
+            insert_common_io(var, reg);
+            return;
+        }
         identifiers_map[var->get_identifier()] = std::make_shared<variable>("r"+std::to_string(reg));
     }
 

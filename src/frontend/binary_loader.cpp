@@ -186,6 +186,11 @@ namespace fcore{
         std::shared_ptr<variable> source_var = std::make_shared<variable>("r" + std::to_string(source));
         std::shared_ptr<variable> dest_var  = std::make_shared<variable>("r" + std::to_string(destination));
 
+        if((instruction >> (fcore_opcode_width+3*fcore_register_address_width)) & 0x1) {
+            source_var->set_name("r" + std::to_string(source) + "c");
+            source_var->set_variable_class({variable_regular_type, true});
+        }
+
         return instruction_variant(conversion_instruction(fcore_opcodes_reverse[opcode], source_var, dest_var));
     }
 
