@@ -33,33 +33,21 @@ namespace fcore::emulator_v2 {
         return std::bitset<32>(a).count();
     }
 
-    uint32_t executor_base::execute_satp(uint32_t a, uint32_t b) {
-        float raw_a = uint32_to_float(a);
-        float raw_b = uint32_to_float(b);
-
-        float raw_res;
-
-        if(raw_a>raw_b){
-            raw_res = raw_b;
-        } else {
-            raw_res = raw_a;
+    // The saturator of the core orders its operands on their bits, as sign and magnitude: -0 is below +0, and a NaN is
+    // beyond the infinity of its sign
+    namespace {
+        int64_t saturation_order(uint32_t value) {
+            const int64_t magnitude = value & 0x7fffffff;
+            return value >> 31 ? -magnitude - 1 : magnitude;
         }
+    }
 
-        return float_to_uint32(raw_res);
+    uint32_t executor_base::execute_satp(uint32_t a, uint32_t b) {
+        return saturation_order(a) > saturation_order(b) ? b : a;
     }
 
     uint32_t executor_base::execute_satn(uint32_t a, uint32_t b) {
-        float raw_a = uint32_to_float(a);
-        float raw_b = uint32_to_float(b);
-
-        float raw_res;
-        if(raw_a<raw_b){
-            raw_res = raw_b;
-        } else {
-            raw_res = raw_a;
-        }
-
-        return float_to_uint32(raw_res);
+        return saturation_order(a) < saturation_order(b) ? b : a;
     }
 
     uint32_t executor_base::execute_bset(uint32_t a, uint32_t b, uint32_t c){

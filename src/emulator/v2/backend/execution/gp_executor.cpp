@@ -25,12 +25,17 @@ namespace fcore::emulator_v2{
         float flush_denormal(float value) {
             return std::fpclassify(value) == FP_SUBNORMAL ? std::copysign(0.0f, value) : value;
         }
+
+        // the adder and the multiplier of the core give this for every NaN, whatever the bits of the operands, while the
+        // host would carry the ones of an operand over
+        constexpr uint32_t core_nan = 0x7fc00000;
     }
 
     result<uint32_t> gp_executor::execute_add(uint32_t a, uint32_t b) {
         auto op_a = uint32_to_float(a);
         auto op_b = uint32_to_float(b);
         auto res = op_a + op_b;
+        if(std::isnan(res)) return core_nan;
         return float_to_uint32(res);
     }
 
@@ -38,6 +43,7 @@ namespace fcore::emulator_v2{
         auto op_a = uint32_to_float(a);
         auto op_b = uint32_to_float(b);
         auto res = op_a - op_b;
+        if(std::isnan(res)) return core_nan;
         return float_to_uint32(res);
     }
 
@@ -45,6 +51,7 @@ namespace fcore::emulator_v2{
         auto op_a = flush_denormal(uint32_to_float(a));
         auto op_b = flush_denormal(uint32_to_float(b));
         auto res = op_a * op_b;
+        if(std::isnan(res)) return core_nan;
         // whether the result is too small is decided as if the exponent had no lower limit: the product is exact in a
         // double, and the scale keeps its rounding to a float away from the denormals
         const auto scaled = static_cast<float>(static_cast<double>(op_a) * static_cast<double>(op_b) * 0x1p100);
@@ -54,6 +61,8 @@ namespace fcore::emulator_v2{
 
     result<uint32_t> gp_executor::execute_rec(uint32_t a) {
         auto op_a = flush_denormal(uint32_to_float(a));
+        // the reciprocal has a NaN of its own, with the sign of the operand
+        if(std::isnan(op_a)) return (a & 0x80000000) | 0x7f800001;
         auto res = 1.0f/op_a;
         // the reciprocal of anything bigger than 2^126 is below the smallest normal number
         if(std::fabs(op_a) > 0x1p126f) res = std::copysign(0.0f, op_a);
