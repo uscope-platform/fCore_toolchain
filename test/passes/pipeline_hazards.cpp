@@ -547,3 +547,43 @@ TEST(pipeline_hazards, deconfliction_counts_the_second_pass_of_ldc_on_two_channe
 
     ASSERT_EQ(pass_outcome.value().size(), 3);
 }
+
+namespace {
+    // the opcodes of a program once the stalls are in
+    std::vector<opcode_table_t> with_stalls(const std::vector<instruction_variant> &instructions) {
+        instruction_stream program;
+        for(const auto &i : instructions) program.push_back(i);
+        auto ic = std::make_shared<instrumentation_core>();
+        stream_pass_manager sman(ic, stream_pass_manager::asm_language, 1);
+        auto outcome = sman.apply_pass(program, std::make_shared<stall_insertion>(1));
+        EXPECT_TRUE(outcome);
+        std::vector<opcode_table_t> opcodes;
+        if(outcome) for(size_t i = 0; i < outcome.value().size(); i++) opcodes.push_back(outcome.value()[i].get_opcode());
+        return opcodes;
+    }
+
+    std::shared_ptr<variable> in_register(uint32_t n) {
+        auto v = std::make_shared<variable>("r" + std::to_string(n));
+        v->set_bound_reg(n);
+        return v;
+    }
+
+    instruction_variant three_registers(opcode_table_t op, uint32_t a, uint32_t b, uint32_t dest) {
+        return instruction_variant(register_instruction(op, in_register(a), in_register(b), in_register(dest)));
+    }
+}
+
+// bset writes its first operand
+TEST(pipeline_hazards, reading_the_result_of_bset_waits_for_it) {
+    auto opcodes = with_stalls({three_registers(opcode_bset, 1, 2, 3), three_registers(opcode_add, 1, 4, 5)});
+    EXPECT_EQ(opcodes, (std::vector<opcode_table_t>{opcode_bset, opcode_nop, opcode_nop, opcode_add}));
+}
+
+// and reads the register in the place of the destination, which has the value of the bit
+TEST(pipeline_hazards, bset_waits_for_the_value_of_the_bit) {
+    auto opcodes = with_stalls({three_registers(opcode_add, 6, 7, 3), three_registers(opcode_bset, 1, 2, 3)});
+    std::vector<opcode_table_t> expected = {opcode_add};
+    expected.insert(expected.end(), 6, opcode_nop);
+    expected.push_back(opcode_bset);
+    EXPECT_EQ(opcodes, expected);
+}

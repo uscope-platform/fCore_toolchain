@@ -80,8 +80,12 @@ namespace fcore {
         auto dest  = node.get_destination()->get_bound_reg();
         auto op_a  = node.get_operand_a()->get_bound_reg();
         auto op_b  = node.get_operand_b()->get_bound_reg();
+        // bset writes its first operand, and reads the register in the place of the destination, which has the value of
+        // the bit. It is taken from the variable the way it is encoded
+        std::optional<uint8_t> bit_value;
         if (node.get_opcode() == opcode_bset){
-           dest = node.get_destination()->get_int_value();
+            bit_value = node.get_destination()->get_value().first & ((1u << fcore_register_address_width) - 1);
+            dest = op_a;
         }
         if (node.get_opcode() == opcode_efi)    {
             op_b = node.get_operand_b()->get_int_value();
@@ -92,6 +96,7 @@ namespace fcore {
         }
         get_stalls(op_a, result);
         get_stalls(op_b, result);
+        if(bit_value) get_stalls(*bit_value, result);
         order_writes(dest, get_latency(node.get_opcode()), result);
         result.emplace_back(node);
         operations_tracker[dest] =  get_latency(node.get_opcode());
