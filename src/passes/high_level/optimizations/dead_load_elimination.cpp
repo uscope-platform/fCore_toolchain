@@ -55,7 +55,7 @@ namespace fcore{
 
         } else if(element->node_type == hl_ast_node_type_expr){
             std::shared_ptr<ast_expression> node = std::static_pointer_cast<ast_expression>(element);
-            if(node->get_type() == ast_expression::ASSIGN){
+            if(node->get_type() == ast_expression::ASSIGN && !node->assignment_reads_lhs()){
                 std::shared_ptr<ast_operand> op = std::static_pointer_cast<ast_operand>(node->get_lhs().value());
                 if(last_loads_map.contains(op->get_identifier())){
                     last_loads_map[op->get_identifier()].last_assignment = idx;
@@ -96,7 +96,7 @@ namespace fcore{
         }
 
         if(auto lhs = element->get_lhs()){
-            if(element->get_type() != ast_expression::ASSIGN){
+            if(element->get_type() != ast_expression::ASSIGN || element->assignment_reads_lhs()){
                 if(lhs.value()->node_type == hl_ast_node_type_operand){
                     search_usages(std::static_pointer_cast<ast_operand>(lhs.value()));
                 }

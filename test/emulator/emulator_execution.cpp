@@ -433,3 +433,28 @@ TEST(Emulator_execution, emulator_csel) {
     EXPECT_NEAR(result, 200.0, 1e-6);
 }
 
+
+namespace {
+    // what a program leaves in test, for an input a
+    uint32_t run_with_a(const std::string &program, uint32_t a) {
+        auto specs = prepare_spec(program, 1, 1, {{"a", static_cast<float>(a), "integer"}}, {{"test", "integer"}}, {});
+        emulator_manager manager;
+        EXPECT_TRUE(manager.set_specs(specs));
+        EXPECT_TRUE(manager.process());
+        EXPECT_TRUE(manager.emulate());
+        auto results = expect_value(manager.get_results());
+        return results["test"]["outputs"]["test"]["0"][0][0];
+    }
+}
+
+// 4 is even, so a bit value that is taken from the register of a instead of being 1 does not set the bit
+TEST(Emulator_execution, bset_with_a_literal_bit_value) {
+    EXPECT_EQ(run_with_a("int main(){float a; bset(a, 3, 1); test = a;}", 4), 12);
+    EXPECT_EQ(run_with_a("int main(){float a; bset(a, 2, 0); test = a;}", 5), 1);
+    EXPECT_EQ(run_with_a("int main(){float a; bset(a, 0, 1); bset(a, 1, 1); test = a;}", 4), 7);
+}
+
+TEST(Emulator_execution, bset_with_a_bit_value_in_a_variable) {
+    EXPECT_EQ(run_with_a("int main(){float a; int v = 1; bset(a, 3, v); test = a;}", 4), 12);
+    EXPECT_EQ(run_with_a("int main(){float a; int v = 1; bset(a, 3, v); bset(a, 1, v); test = a;}", 4), 14);
+}

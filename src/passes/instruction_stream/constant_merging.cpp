@@ -55,7 +55,9 @@ namespace fcore{
         std::shared_ptr<variable> dest;
         auto var = element.get_content();
         if(std::holds_alternative<register_instruction>(var)) {
-            dest = std::get<register_instruction>(var).get_destination();
+            auto &instr = std::get<register_instruction>(var);
+            // bset writes its first operand
+            dest = instr.get_opcode() == opcode_bset ? instr.get_operand_a() : instr.get_destination();
         } else if(std::holds_alternative<conversion_instruction>(var)){
             dest = std::get<conversion_instruction>(var).get_destination();
         } else if(std::holds_alternative<load_constant_instruction>(var)){
@@ -91,7 +93,14 @@ namespace fcore{
         } else{
             new_args.push_back(op);
         }
-        new_args.push_back(instr.get_destination());
+
+        // and reads the value of the bit from the place of the destination
+        op = instr.get_destination();
+        if(instr.get_opcode() == opcode_bset && processed_constants.contains(op->get_identifier())){
+            new_args.push_back(get_merged_constant(op));
+        } else{
+            new_args.push_back(op);
+        }
         instr.set_arguments(new_args);
         return instruction_variant(instr);
     }

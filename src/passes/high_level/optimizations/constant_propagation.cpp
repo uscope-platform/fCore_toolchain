@@ -118,7 +118,7 @@ namespace fcore{
         element->set_rhs(new_rhs);
 
         if(auto lhs = element->get_lhs()){
-            if(element->get_type() != ast_expression::ASSIGN){
+            if(element->get_type() != ast_expression::ASSIGN || element->assignment_reads_lhs()){
                 std::shared_ptr<ast_node> new_lhs;
                 if(lhs.value()->node_type == hl_ast_node_type_operand) {
                     new_lhs = propagate_constant( std::static_pointer_cast<ast_operand>(lhs.value()), instr_idx);
@@ -251,7 +251,7 @@ namespace fcore{
     bool constant_propagation::map_constants(const std::shared_ptr<ast_expression> &element, int instr_idx) {
 
 
-        if(element->get_type() == ast_expression::ASSIGN){
+        if(element->get_type() == ast_expression::ASSIGN && !element->assignment_reads_lhs()){
             std::shared_ptr<ast_operand> lhs = std::static_pointer_cast<ast_operand>(element->get_lhs().value());
             analyze_assignment(element, instr_idx);
             if(

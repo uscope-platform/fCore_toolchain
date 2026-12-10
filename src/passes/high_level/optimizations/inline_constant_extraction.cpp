@@ -62,6 +62,14 @@ namespace fcore{
             }
         }
 
+        if(element->assignment_reads_lhs()){
+            auto res = process_operand(std::static_pointer_cast<ast_operand>(element->get_lhs().value()));
+            if(res.size()>1){
+                element->set_lhs(res[0]);
+                ret_val.push_back(res[1]);
+            }
+        }
+
         ret_val.push_back(element);
         return ret_val;
     }

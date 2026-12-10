@@ -107,6 +107,12 @@ namespace fcore{
         bool is_unary();
         bool is_ternary();
         bool is_immediate();
+        // bset(a, position, value) is stored as value = bset(a, position), because the value of the bit goes in the place
+        // of the destination of the instruction. It is read, not written
+        bool assignment_reads_lhs() {
+            return expression_t == ASSIGN && rhs != nullptr && rhs->node_type == hl_ast_node_type_expr &&
+                   std::static_pointer_cast<ast_expression>(rhs)->get_type() == BSET;
+        }
 
         void swap_operands();
 
