@@ -21,7 +21,8 @@ namespace fcore {
     stream_pass_base("results deconfliction", 2, true, high_level_pass){
         is_standalone = true;
         active_channels = ac;
-        allocated_writeback_slots = std::vector(fcore_max_binary_size*active_channels, false);
+        // an instruction takes at most two cycles per channel, and its result comes out less than 256 cycles later
+        allocated_writeback_slots = std::vector(2*fcore_max_binary_size*active_channels + 256, false);
     }
 
     instruction_stream result_deconfliction::standalone(const instruction_stream& in_stream){
@@ -37,6 +38,8 @@ namespace fcore {
     }
 
     std::optional<instruction_stream> result_deconfliction::deconflict(instruction_stream& in){
+        // with one channel the core spends a second cycle on each ldc, which delays everything after it
+        int extra_cycles = 0;
         for (int i = 0; i< in.size(); i++){
             auto opcode = in[i].get_opcode();
             if (opcode == opcode_stop){
@@ -44,13 +47,14 @@ namespace fcore {
             }
             if (opcode == opcode_nop || opcode == opcode_efi ) continue;
             for (int j = 0 ; j<active_channels; j++){
-                auto writeback_index = i*active_channels + fcore_execution_latencies[opcode] +j;
+                auto writeback_index = i*active_channels + extra_cycles + fcore_execution_latencies[opcode] +j;
                 if (allocated_writeback_slots[writeback_index]){
                     in.insert(instruction_variant(independent_instruction(opcode_nop)), i);
                     return {};
                 }
                 allocated_writeback_slots[writeback_index] = true;
             }
+            if(opcode == opcode_ldc && active_channels == 1) extra_cycles++;
         }
         return in;
     }

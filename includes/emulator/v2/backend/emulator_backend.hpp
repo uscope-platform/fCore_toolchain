@@ -123,9 +123,12 @@ namespace fcore::emulator_v2{
         std::span<uint32_t> common_io;
 
         std::vector<operation_result> results_pipeline;
-        // the results that leave the pipeline in an instruction, kept to not allocate it every time, and the one written
+        /// Moves the pipeline forward by one instruction, and writes the result that comes out of it
+        void advance_pipeline();
+        // the results that leave the pipeline in a cycle, kept to not allocate it every time, and the ones written
+        // during the last instruction
         std::vector<operation_result> retire_set;
-        std::optional<operation_result> last_writeback;
+        std::vector<operation_result> last_writebacks;
 
         std::set<uint32_t> breakpoints;
 

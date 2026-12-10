@@ -123,8 +123,15 @@ namespace fcore::emulator_v2{
                 break;
         }
         if(!issued) return issued;
+        last_writebacks.clear();
+        advance_pipeline();
+        // with one channel the core spends a second cycle on ldc, to step over the constant
+        if(fcore_opcodes_reverse[opcode] == opcode_ldc && active_channels == 1) advance_pipeline();
+        return {};
+    }
+
+    void emulator_backend::advance_pipeline() {
         retire_set.clear();
-        last_writeback.reset();
         std::erase_if(results_pipeline, [&](operation_result& res) {
             if(res.pipeline_del == 0 || (active_channels > 1 && res.pipeline_del< active_channels)) {
                 retire_set.push_back(res);
@@ -138,9 +145,8 @@ namespace fcore::emulator_v2{
         if (!retire_set.empty()){
             const auto wb_op = solve_writeback_conflict(retire_set);
             working_memory[wb_op.destination] = wb_op.data;
-            last_writeback = wb_op;
+            last_writebacks.push_back(wb_op);
         }
-        return {};
     }
 
     result<operation_result> emulator_backend::run_ternary_instruction(opcode_table_t opcode, const std::array<uint32_t, 3> &operands, std::array<bool, 3> io_flags) {
@@ -376,8 +382,8 @@ namespace fcore::emulator_v2{
         ret.completed_round = round_complete;
         ret.memory_view = std::vector(working_memory.begin(), working_memory.end());
         ret.breakpoint = current_instruction;
-        if(last_writeback.has_value()) {
-            ret.writebacks.push_back({last_writeback->instruction, last_writeback->destination, last_writeback->data});
+        for(const operation_result &write : last_writebacks) {
+            ret.writebacks.push_back({write.instruction, write.destination, write.data});
         }
         if(round_complete)
             ret.status = "complete";

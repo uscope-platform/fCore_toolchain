@@ -462,3 +462,35 @@ TEST(pipeline_hazards, multichannel_conflict) {
     std::vector<uint32_t> gold_standard = {0x26,0x40600000, 0x40FE3, 0x1020FE1, 0, 0, 0x66, 0x44800000};
     ASSERT_EQ(result, gold_standard);
 }
+
+// with one channel ldc takes two cycles, so the popcnt after it writes its result in the same cycle as the mul does
+TEST(pipeline_hazards, deconfliction_counts_the_second_cycle_of_ldc) {
+
+    auto r1 = std::make_shared<variable>("r1");
+    r1->set_bound_reg(1);
+    auto r2 = std::make_shared<variable>("r2");
+    r2->set_bound_reg(2);
+    auto r3 = std::make_shared<variable>("r3");
+    r3->set_bound_reg(3);
+    auto r4 = std::make_shared<variable>("r4");
+    r4->set_bound_reg(4);
+    auto r5 = std::make_shared<variable>("r5");
+    r5->set_bound_reg(5);
+    auto const_var = std::make_shared<variable>("constant",4.5f);
+
+    instruction_stream program_stream;
+    program_stream.push_back(instruction_variant(register_instruction(opcode_mul, r1, r2, r3)));
+    program_stream.push_back(instruction_variant(load_constant_instruction(opcode_ldc, r4, const_var)));
+    program_stream.push_back(instruction_variant(conversion_instruction(opcode_popcnt, r1, r5)));
+
+    auto ic =  std::make_shared<instrumentation_core>();
+
+    stream_pass_manager sman( ic, stream_pass_manager::asm_language, 1);
+    auto pass_outcome = sman.apply_pass(program_stream, std::make_shared<result_deconfliction>(1));
+    ASSERT_TRUE(pass_outcome);
+    program_stream = pass_outcome.value();
+
+    ASSERT_EQ(program_stream.size(), 4);
+    EXPECT_EQ(program_stream[2].get_opcode(), opcode_nop);
+    EXPECT_EQ(program_stream[3].get_opcode(), opcode_popcnt);
+}
