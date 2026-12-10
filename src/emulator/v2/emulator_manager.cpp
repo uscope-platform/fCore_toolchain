@@ -492,6 +492,13 @@ namespace fcore::emulator_v2 {
         if(!current_core_result) return fail(std::move(current_core_result).error());
         const auto current_core = current_core_result.value();
 
+        // a channel starts with its inputs, a run loads them itself and stepping has to as well when it moves to the next one
+        if(interactive_restart_point == 0){
+            if(auto inputs = runners->at(currently_active_core).inputs_phase(current_core, current_channel); !inputs){
+                return fail(std::move(inputs).error());
+            }
+        }
+
         auto stepped = runners->at(currently_active_core).step_over(current_channel);
         if(!stepped) return fail(std::move(stepped).error());
         auto checkpoint = stepped.value();

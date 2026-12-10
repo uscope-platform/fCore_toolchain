@@ -213,4 +213,43 @@ TEST(fuzzer, every_channel_runs_the_program) {
         EXPECT_EQ(std::bit_cast<float>(memory.value()[3]), package.inputs[1][channel] + 3.0f) << "channel " << channel;
     }
 }
+
+// the fuzzing testbench follows a program instruction by instruction, through one channel after the other
+TEST(fuzzer, stepping_goes_through_every_channel) {
+    auto reg = [](const std::string &name, uint32_t n) {
+        auto v = std::make_shared<variable>(name);
+        v->set_bound_reg(n);
+        return v;
+    };
+    instruction_stream program;
+    program.push_back(instruction_variant(register_instruction(opcode_add, reg("r1", 1), reg("r2", 2), reg("r3", 3))));
+    for(int i = 0; i < 6; i++) program.push_back(instruction_variant(independent_instruction(opcode_nop)));
+    program.push_back(instruction_variant(independent_instruction(opcode_stop)));
+    std::map<std::string, std::vector<uint32_t>> dma_map;
+    auto io_map = std::make_shared<std::map<std::string, std::vector<io_map_entry>>>();
+    binary_generator writer;
+    writer.process_stream(program, dma_map, io_map, false);
+
+    fuzzing_package package;
+    package.binary = writer.generate_hex(false);
+    package.inputs = {{1, {2.0f, 10.0f, 100.0f}}, {2, {3.0f}}};
+    package.n_channels = 3;
+
+    emulator_v2::emulator_manager emulator;
+    ASSERT_TRUE(emulator.set_fuzz_package("fuzz_core", package));
+    ASSERT_TRUE(emulator.add_breakpoint("fuzz_core", 1));
+    auto first = emulator.emulate();
+    ASSERT_TRUE(first);
+    ASSERT_TRUE(first.value().has_value());
+
+    std::vector<float> results;
+    debug_checkpoint checkpoint = first.value().value();
+    for(int step = 0; step < 100 && checkpoint.status != "complete"; step++) {
+        auto stepped = emulator.step_over();
+        ASSERT_TRUE(stepped);
+        checkpoint = stepped.value();
+        for(const auto &write : checkpoint.writebacks) results.push_back(std::bit_cast<float>(write.data));
+    }
+    EXPECT_EQ(results, (std::vector<float>{5.0f, 13.0f, 103.0f}));
+}
 }
