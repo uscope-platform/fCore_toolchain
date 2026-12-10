@@ -14,6 +14,9 @@
 
 
 #include "emulator/v2/backend/executor/gp_executor.hpp"
+
+#include <cmath>
+
 namespace fcore::emulator_v2{
 
     result<uint32_t> gp_executor::execute_add(uint32_t a, uint32_t b) {
@@ -44,8 +47,12 @@ namespace fcore::emulator_v2{
     }
 
     result<uint32_t> gp_executor::execute_fti(uint32_t a) {
+        // as the core: to the nearest integer with ties to even, saturating when out of range, a NaN gives the
+        // smallest integer
         auto op_a = uint32_to_float(a);
-        return op_a;
+        if(std::isnan(op_a) || op_a < -2147483648.0f) return static_cast<uint32_t>(INT32_MIN);
+        if(op_a >= 2147483648.0f) return static_cast<uint32_t>(INT32_MAX);
+        return static_cast<uint32_t>(static_cast<int32_t>(std::nearbyint(op_a)));
     }
 
     result<uint32_t> gp_executor::execute_itf(uint32_t a) {
