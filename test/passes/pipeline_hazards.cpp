@@ -494,3 +494,30 @@ TEST(pipeline_hazards, deconfliction_counts_the_second_cycle_of_ldc) {
     EXPECT_EQ(program_stream[2].get_opcode(), opcode_nop);
     EXPECT_EQ(program_stream[3].get_opcode(), opcode_popcnt);
 }
+
+
+// the and is faster than the add, issued right after it its result would come out first and then be overwritten
+TEST(pipeline_hazards, writes_to_a_register_land_in_program_order) {
+
+    auto r1 = std::make_shared<variable>("r1");
+    r1->set_bound_reg(1);
+    auto r2 = std::make_shared<variable>("r2");
+    r2->set_bound_reg(2);
+    auto r3 = std::make_shared<variable>("r3");
+    r3->set_bound_reg(3);
+
+    instruction_stream program_stream;
+    program_stream.push_back(instruction_variant(register_instruction(opcode_add, r1, r2, r3)));
+    program_stream.push_back(instruction_variant(register_instruction(opcode_and, r1, r2, r3)));
+
+    auto ic =  std::make_shared<instrumentation_core>();
+
+    stream_pass_manager sman( ic, stream_pass_manager::asm_language, 1);
+    auto pass_outcome = sman.apply_pass(program_stream, std::make_shared<stall_insertion>(1));
+    ASSERT_TRUE(pass_outcome);
+    program_stream = pass_outcome.value();
+
+    // four stalls, the difference between the latencies of the two
+    ASSERT_EQ(program_stream.size(), 6);
+    EXPECT_EQ(program_stream[5].get_opcode(), opcode_and);
+}

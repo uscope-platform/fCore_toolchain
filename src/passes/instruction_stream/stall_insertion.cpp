@@ -56,6 +56,13 @@ namespace fcore {
         instructions.insert(instructions.end(), res.begin(), res.end());
     }
 
+    void stall_insertion::order_writes(uint8_t reg, uint8_t latency, std::vector<instruction_variant> &instructions) {
+        while(operations_tracker[reg] > latency){
+            instructions.emplace_back(independent_instruction(opcode_nop));
+            advance_tracker(-1);
+        }
+    }
+
     void stall_insertion::advance_tracker(int exclusion){
         for (int i =0; i<operations_tracker.size(); i++){
             if (operations_tracker[i]> 0 && i != exclusion){
@@ -85,6 +92,7 @@ namespace fcore {
         }
         get_stalls(op_a, result);
         get_stalls(op_b, result);
+        order_writes(dest, get_latency(node.get_opcode()), result);
         result.emplace_back(node);
         operations_tracker[dest] =  get_latency(node.get_opcode());
         advance_tracker(dest);
@@ -97,11 +105,14 @@ namespace fcore {
             report(error(error_code::pipeline_hazard, "Encountered unbound register while inserting pipeline delay slots"));
             return {};
         }
+        std::vector<instruction_variant> result;
+        order_writes(dest, get_latency(opcode_ldc), result);
+        result.emplace_back(node);
         operations_tracker[dest] =  get_latency(opcode_ldc);
         advance_tracker(dest);
         // with one channel the core spends a second cycle on ldc, to step over the constant
         if(active_channels == 1) advance_tracker(-1);
-        return {instruction_variant(node)};
+        return result;
     }
 
     std::vector<instruction_variant> stall_insertion::process(const ternary_instruction &node) {
@@ -117,6 +128,7 @@ namespace fcore {
         get_stalls(op_a, result);
         get_stalls(op_b, result);
         get_stalls(op_c, result);
+        order_writes(dest, get_latency(node.get_opcode()), result);
         result.emplace_back(node);
         operations_tracker[dest] =  get_latency(node.get_opcode());
         advance_tracker(dest);
@@ -143,6 +155,7 @@ namespace fcore {
             return {};
         }
         get_stalls(src, result);
+        order_writes(dest, get_latency(node.get_opcode()), result);
         result.emplace_back(node);
         operations_tracker[dest] =  get_latency(node.get_opcode());
         advance_tracker(dest);

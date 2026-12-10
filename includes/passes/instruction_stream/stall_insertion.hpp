@@ -34,6 +34,8 @@ namespace fcore{
             return del - (active_channels-1);
         }
         void get_stalls(uint8_t reg, std::vector<instruction_variant> &instructions);
+        /// Stalls until a write to reg that is still in the pipeline can not come out after one issued now with this latency
+        void order_writes(uint8_t reg, uint8_t latency, std::vector<instruction_variant> &instructions);
         void advance_tracker(int exclusion);
         std::vector<instruction_variant> process(const register_instruction &node);
         std::vector<instruction_variant> process(const conversion_instruction &node);
