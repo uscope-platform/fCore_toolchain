@@ -41,7 +41,7 @@ TEST(EndToEndC, fcore_cc) {
     ASSERT_TRUE(compiler.compile(1));
     std::vector<uint32_t> result = compiler.get_executable();
 
-    std::vector<uint32_t> gold_standard = {0x40002, 0xc, 0x1000a, 0xc, 0xc, 0x26, 1104150528, 0, 0xc};
+    std::vector<uint32_t> gold_standard = {0x50002, 0xc, 0x1000a, 0xc, 0xc, 0x26, 1104150528, 0, 0, 0xc};
     ASSERT_EQ(result, gold_standard);
 }
 
@@ -67,7 +67,7 @@ TEST(EndToEndC, end_to_end_intrinsics) {
     ASSERT_TRUE(compiler.compile(1));
     auto result = compiler.get_executable();
 
-    std::vector<uint32_t> gold_standard = {0xB0002, 0xc, 0x1000A, 0xc, 0xc, 0x1024,0x46,0x42C80000,0, 0x61030, 0x1033, 0, 0x2f836, 0x0, 0x0, 0xc};
+    std::vector<uint32_t> gold_standard = {0xd0002, 0xc, 0x1000A, 0xc, 0xc, 0x1024,0, 0, 0x46,0x42C80000,0, 0x61030, 0x1033, 0, 0x2f836, 0x0, 0x0, 0xc};
     ASSERT_EQ(result, gold_standard);
 }
 
@@ -132,7 +132,7 @@ TEST(EndToEndC, json_writing) {
 
     std::vector<uint32_t> compile_result = out["compiled_program"];
 
-    std::vector<uint32_t> gold_standard = {0xB0002, 0xc, 0x1000A, 0xc, 0xc, 0x1024,0x46,0x42C80000, 0, 0x61030, 0x1033, 0, 0x2f836, 0x0, 0x0, 0xc};
+    std::vector<uint32_t> gold_standard = {0xd0002, 0xc, 0x1000A, 0xc, 0xc, 0x1024,0, 0, 0x46,0x42C80000, 0, 0x61030, 0x1033, 0, 0x2f836, 0x0, 0x0, 0xc};
 
     std::filesystem::remove(test_json);
 
@@ -170,8 +170,8 @@ TEST(EndToEndC, iom) {
     std::vector<uint32_t> result =  compiler.get_executable();
 
 
-    std::vector<uint32_t> gold_standard = {0x180005, 0xc, 0x3f0001,0x10002, 0x3e0004, 0x3000A, 0xc, 0xc, 0x7c0fe1,
-        0x26, 0x40A00000, 0, 0, 0, 0, 0, 0x40fc3, 0x26, 0x3e2aaaab, 0, 0, 0, 0, 0, 0x60843, 0, 0, 0, 0, 0, 0, 0xc};
+    std::vector<uint32_t> gold_standard = {0x160005, 0xc, 0x3f0001,0x10002, 0x3e0004, 0x3000A, 0xc, 0xc, 0x7c0fe1,
+        0x26, 0x40A00000, 0, 0, 0, 0, 0x40fc3, 0x26, 0x3e2aaaab, 0, 0, 0, 0, 0x60843, 0, 0, 0, 0, 0, 0, 0xc};
 
     ASSERT_EQ(gold_standard, result);
 }
@@ -204,7 +204,7 @@ TEST(EndToEndC, conditional) {
     std::vector<uint32_t> result =  compiler.get_executable();
 
 
-    std::vector<uint32_t> gold_standard = {0x40002, 0xc, 0x10007, 0xc, 0xc, 0x26, 0x40C00000, 0, 0xc};
+    std::vector<uint32_t> gold_standard = {0x50002, 0xc, 0x10007, 0xc, 0xc, 0x26, 0x40C00000, 0, 0, 0xc};
 
     ASSERT_EQ(gold_standard, result);
 }
@@ -362,7 +362,7 @@ TEST(EndToEndC, array_initialization_through_function) {
     std::vector<uint32_t> result =  compiler.get_executable();
 
 
-    std::vector<uint32_t> gold_standard = {0x40002, 0xc, 0x10012, 0xc, 0xc, 0x26, 0x40400000, 0, 0xc};
+    std::vector<uint32_t> gold_standard = {0x50002, 0xc, 0x10012, 0xc, 0xc, 0x26, 0x40400000, 0, 0, 0xc};
 
     ASSERT_EQ(gold_standard, result);
 }
@@ -402,7 +402,7 @@ TEST(EndToEndC, constant_argument_inlining) {
     std::vector<uint32_t> result =  compiler.get_executable();
 
 
-    std::vector<uint32_t> gold_standard = {0x40002, 0xc, 0x10012, 0xc, 0xc, 0x26, 0x40400000, 0, 0xc};
+    std::vector<uint32_t> gold_standard = {0x50002, 0xc, 0x10012, 0xc, 0xc, 0x26, 0x40400000, 0, 0, 0xc};
 
     ASSERT_EQ(gold_standard, result);
 }
@@ -508,9 +508,9 @@ TEST(EndToEndC, iom_initialization){
     std::vector<uint32_t> result =  compiler.get_executable();
 
 
-    std::vector<uint32_t> gold_standard = {0xc0006, 0xc, 0x10008, 0x20009, 0x3000A, 0x4000B,
+    std::vector<uint32_t> gold_standard = {0xd0006, 0xc, 0x10008, 0x20009, 0x3000A, 0x4000B,
         0x50014, 0xc, 0xc, 0x26,0x3F800000,0x46, 0x40000000, 0x66, 0x40400000, 0x86, 0x40800000,
-        0xa6, 0x40800000, 0, 0xc};
+        0xa6, 0x40800000, 0, 0, 0xc};
 
     ASSERT_EQ(gold_standard, result);
 }
@@ -644,9 +644,9 @@ TEST(EndToEndC, function_inlining_expression) {
 
 
     std::vector<uint32_t> gold_standard = {
-        0x1F0003, 0xc,  0x3f0006, 0x10019, 0xc, 0xc, 0x46, 0x3851B717, 0, 0x61023,
-        0, 0, 0, 0, 0, 0, 0x21fe1, 0x46, 0xC3160000, 0, 0, 0, 0, 0, 0x21031, 0x46,
-        0x43160000, 0, 0, 0x21030, 0, 0, 0, 0x4002e, 0, 0, 0xc};
+        0x1e0003, 0xc,  0x3f0006, 0x10019, 0xc, 0xc, 0x46, 0x3851B717, 0, 0x61023,
+        0, 0, 0, 0, 0, 0, 0x21fe1, 0x46, 0xC3160000, 0, 0, 0, 0, 0x21031, 0, 0x46,
+        0x43160000, 0, 0x21030, 0, 0, 0, 0x4002e, 0, 0, 0xc};
 
     ASSERT_EQ(gold_standard, result);
 
@@ -687,8 +687,8 @@ TEST(EndToEndC, essential_variable_initialization) {
     std::vector<uint32_t> result =  compiler.get_executable();
 
     //TODO:test var viene caricato due volte
-    std::vector<uint32_t> gold_standard = {0x120005, 0xc,0x10005,0x30006, 0x50007, 0x10019, 0xc, 0xc, 0x46, 0x3F800000, 0,
-                                           0x60849,0x86, 0x3F800000,0, 0xa0881,0,0,0,0,0,0, 0x200ae, 0, 0, 0xc};
+    std::vector<uint32_t> gold_standard = {0x130005, 0xc,0x10005,0x30006, 0x50007, 0x10019, 0xc, 0xc, 0x46, 0x3F800000, 0,
+                                           0x60849,0, 0x86, 0x3F800000,0, 0xa0881,0,0,0,0,0,0, 0x200ae, 0, 0, 0xc};
 
     ASSERT_EQ(gold_standard, result);
 
@@ -1044,8 +1044,8 @@ TEST(EndToEndC, efi_load_elimination) {
     std::vector<uint32_t> result =  compiler.get_executable();
 
 
-    std::vector<uint32_t> gold_standard = {0xF0004, 0xc, 0x10001, 0x1000f, 0x20011,  0xc, 0xc, 0x6002e,
-                                           0, 0x46, 0x0, 0, 0x21055, 0x46,0x38000074, 0, 0x20843, 0x46, 0x1, 0, 0x41055,0xc};
+    std::vector<uint32_t> gold_standard = {0xe0004, 0xc, 0x10001, 0x1000f, 0x20011,  0xc, 0xc, 0x6002e,
+                                           0x46, 0x0, 0, 0x21055, 0x46,0x38000074, 0, 0x20843, 0x46, 0x1, 0, 0x41055,0xc};
 
     ASSERT_EQ(gold_standard, result);
 
@@ -1104,9 +1104,8 @@ TEST(EndToEndC, efi_load_elimination_in_func) {
     std::vector<uint32_t> result =  compiler.get_executable();
 
 
-    std::vector<uint32_t> gold_standard = {0x1B0004, 0xc, 0x10001, 0x2000f, 0x30011, 0xc, 0xc, 0x46, 0x0, 0x6002e, 0x81055,
-                                           0x2084, 0x46,0x38000074, 0, 0, 0, 0x82043, 0, 0, 0, 0, 0, 0, 0x4008e, 0,
-                                           0x66,1,0x8002e,0x21075, 0x6002e, 0, 0, 0xc};
+    std::vector<uint32_t> gold_standard = {0x190004, 0xc, 0x10001, 0x2000f, 0x30011, 0xc, 0xc, 0x46, 0x0, 0x6002e, 0x81055,
+                                           0x2084, 0x46,0x38000074, 0, 0, 0x82043, 0, 0, 0, 0, 0, 0, 0x4008e, 0x66,1,0x8002e,0x21075, 0x6002e, 0, 0, 0xc};
 
     ASSERT_EQ(gold_standard, result);
 
@@ -1139,7 +1138,7 @@ TEST(EndToEndC, constant_conversion) {
     std::vector<uint32_t> result =  compiler.get_executable();
 
 
-    std::vector<uint32_t> gold_standard = {0x60003, 0xC, 0x10002,0x20003,  0xC, 0xc, 0x26, 0x41700000, 0x46, 0xE, 0, 0xC};
+    std::vector<uint32_t> gold_standard = {0x70003, 0xC, 0x10002,0x20003,  0xC, 0xc, 0x26, 0x41700000, 0x46, 0xE, 0, 0, 0xC};
 
     ASSERT_EQ(gold_standard, result);
 
@@ -1171,7 +1170,7 @@ TEST(EndToEndC, constant_squaring) {
     std::vector<uint32_t> result =  compiler.get_executable();
 
 
-    std::vector<uint32_t> gold_standard = {0x60003, 0xc,  0x10005,0x20006, 0xc, 0xc, 0x26, 0x37A7C5AC, 0x46, 0x2FDBE6FE , 0, 0xc};
+    std::vector<uint32_t> gold_standard = {0x70003, 0xc,  0x10005,0x20006, 0xc, 0xc, 0x26, 0x37A7C5AC, 0x46, 0x2FDBE6FE , 0, 0, 0xc};
 
     ASSERT_EQ(gold_standard, result);
 
@@ -1200,7 +1199,7 @@ TEST(EndToEndC, test_multiple_constant_op) {
     std::vector<uint32_t> result =  compiler.get_executable();
 
 
-    std::vector<uint32_t> gold_standard = {0x40002, 0xc, 0x10005,0xc, 0xc, 0x26, 0x43AC8622, 0, 0xc};
+    std::vector<uint32_t> gold_standard = {0x50002, 0xc, 0x10005,0xc, 0xc, 0x26, 0x43AC8622, 0, 0, 0xc};
 
     ASSERT_EQ(gold_standard, result);
 
@@ -1234,7 +1233,7 @@ TEST(EndToEndC, test_constant_expression_output) {
     std::vector<uint32_t> result =  compiler.get_executable();
 
 
-    std::vector<uint32_t> gold_standard = {0x80004, 0xc, 0x20014, 0x10016, 0x3F003F, 0xc, 0xc, 0x7e6, 0x4201999A, 0x26, 0x44EFA51D,  0x46, 2876 , 0, 0xc};
+    std::vector<uint32_t> gold_standard = {0x90004, 0xc, 0x20014, 0x10016, 0x3F003F, 0xc, 0xc, 0x7e6, 0x4201999A, 0x26, 0x44EFA51D,  0x46, 2876 , 0, 0, 0xc};
 
     ASSERT_EQ(gold_standard, result);
 
@@ -1268,7 +1267,7 @@ TEST(EndToEndC, test_ternary_operator) {
 
 
     std::vector<uint32_t> gold_standard = {0x130003, 0xc, 0x30002, 0x10003, 0xc, 0xc, 0x40028,
-        0x26, 0x43160000, 0x66,  0x43480000, 0, 0x6085b, 0, 0x26, 0x42000000,0, 0x60842,
+        0, 0x26, 0x43160000, 0x66,  0x43480000, 0, 0x6085b, 0x26, 0x42000000,0, 0x60842,
         0, 0, 0, 0, 0, 0, 0xc};
 
     ASSERT_EQ(gold_standard, result);
@@ -1346,8 +1345,8 @@ TEST(EndToEndC, test_ternary_return) {
     std::vector<uint32_t> result =  compiler.get_executable();
 
 
-    std::vector<uint32_t> gold_standard = {0xA0003, 0xc, 0x10003, 0x20004, 0xc, 0xc, 0x40028,
-        0x26, 0x3f800000,0x66, 0xbf800000, 0, 0x6085b, 0, 0, 0xc};
+    std::vector<uint32_t> gold_standard = {0xb0003, 0xc, 0x10003, 0x20004, 0xc, 0xc, 0x40028,
+        0, 0x26, 0x3f800000,0x66, 0xbf800000, 0, 0x6085b, 0, 0, 0xc};
 
     ASSERT_EQ(gold_standard, result);
 
@@ -1411,8 +1410,8 @@ TEST(EndToEndC, self_assigned_conditional_select) {
     std::vector<uint32_t> result =  compiler.get_executable();
 
 
-    std::vector<uint32_t> gold_standard = {0x140002, 0xc, 0x3f000A, 0xc, 0xc, 0x26, 0x43fa0000, 0, 0x7e0fe1,
-        0x26, 0x477FFF00, 0, 0, 0, 0, 0, 0x5f829, 0, 0x7e005b, 0, 0, 0x7e004e,0,0, 0xc};
+    std::vector<uint32_t> gold_standard = {0x150002, 0xc, 0x3f000A, 0xc, 0xc, 0x26, 0x43fa0000, 0, 0x7e0fe1,
+        0x26, 0x477FFF00, 0, 0, 0, 0, 0x5f829, 0, 0x0, 0, 0x7e005b, 0, 0, 0x7e004e,0,0, 0xc};
 
     ASSERT_EQ(gold_standard, result);
 
@@ -1477,8 +1476,8 @@ TEST(EndToEndC, struct_propagation) {
     ASSERT_TRUE(compiler.compile(1));
     std::vector<uint32_t> result =  compiler.get_executable();
 
-    std::vector<uint32_t> gold_standard = {0x130002, 0xc, 0x1000A, 0xc, 0xc, 0x46, 0x40800000, 0, 0x61023,
-        0x26, 0x3f800000,0, 0, 0, 0, 0, 0x40861, 0, 0, 0, 0, 0, 0, 0xc};
+    std::vector<uint32_t> gold_standard = {0x120002, 0xc, 0x1000A, 0xc, 0xc, 0x46, 0x40800000, 0, 0x61023,
+        0x26, 0x3f800000,0, 0, 0, 0, 0x40861, 0, 0, 0, 0, 0, 0, 0xc};
 
     ASSERT_EQ(gold_standard, result);
 
@@ -1521,8 +1520,8 @@ TEST(EndToEndC, struct_multi_propagation) {
     ASSERT_TRUE(compiler.compile(1));
     std::vector<uint32_t> result =  compiler.get_executable();
 
-    std::vector<uint32_t> gold_standard = {0x130002, 0xc, 0x1000A, 0xc, 0xc, 0x46, 0x40800000,0, 0x61023,
-        0x26, 0x3f800000, 0, 0, 0, 0, 0, 0x40861, 0, 0, 0, 0, 0, 0, 0xc};
+    std::vector<uint32_t> gold_standard = {0x120002, 0xc, 0x1000A, 0xc, 0xc, 0x46, 0x40800000,0, 0x61023,
+        0x26, 0x3f800000, 0, 0, 0, 0, 0x40861, 0, 0, 0, 0, 0, 0, 0xc};
 
     ASSERT_EQ(gold_standard, result);
 
@@ -1564,8 +1563,8 @@ TEST(EndToEndC, struct_field_assign) {
     ASSERT_TRUE(compiler.compile(1));
     std::vector<uint32_t> result =  compiler.get_executable();
 
-    std::vector<uint32_t> gold_standard = {0x130002, 0xc, 0x1000A, 0xc, 0xc, 0x46, 0x40800000, 0, 0x61023,
-        0x26, 0x3f800000, 0, 0, 0, 0, 0, 0x40861, 0, 0, 0, 0, 0, 0, 0xc};
+    std::vector<uint32_t> gold_standard = {0x120002, 0xc, 0x1000A, 0xc, 0xc, 0x46, 0x40800000, 0, 0x61023,
+        0x26, 0x3f800000, 0, 0, 0, 0, 0x40861, 0, 0, 0, 0, 0, 0, 0xc};
 
     ASSERT_EQ(gold_standard, result);
 
@@ -1609,8 +1608,8 @@ TEST(EndToEndC, struct_self_referenced_field_assignment) {
     ASSERT_TRUE(compiler.compile(1));
     std::vector<uint32_t> result =  compiler.get_executable();
 
-    std::vector<uint32_t> gold_standard = {0x130002, 0xc, 0x1000A, 0xc, 0xc, 0x46, 0x40800000,0, 0x61023,
-        0x26, 0x3f800000, 0, 0, 0, 0, 0, 0x40861, 0, 0, 0, 0, 0, 0, 0xc};
+    std::vector<uint32_t> gold_standard = {0x120002, 0xc, 0x1000A, 0xc, 0xc, 0x46, 0x40800000,0, 0x61023,
+        0x26, 0x3f800000, 0, 0, 0, 0, 0x40861, 0, 0, 0, 0, 0, 0, 0xc};
 
     ASSERT_EQ(gold_standard, result);
 
@@ -1654,8 +1653,8 @@ TEST(EndToEndC, struct_nested_self_referenced_field_assignment) {
     ASSERT_TRUE(compiler.compile(1));
     std::vector<uint32_t> result =  compiler.get_executable();
 
-    std::vector<uint32_t> gold_standard = {0x130002, 0xc, 0x1000A, 0xc, 0xc, 0x46, 0x40800000,0, 0x61023,
-        0x26, 0x3f800000, 0, 0, 0, 0, 0, 0x40861,0, 0, 0, 0, 0, 0, 0xc};
+    std::vector<uint32_t> gold_standard = {0x120002, 0xc, 0x1000A, 0xc, 0xc, 0x46, 0x40800000,0, 0x61023,
+        0x26, 0x3f800000, 0, 0, 0, 0, 0x40861,0, 0, 0, 0, 0, 0, 0xc};
 
     ASSERT_EQ(gold_standard, result);
 
@@ -1719,8 +1718,8 @@ TEST(EndToEndC, avoid_commutative_constant_evaluation) {
     ASSERT_TRUE(compiler.compile(1));
     std::vector<uint32_t> result =  compiler.get_executable();
 
-    std::vector<uint32_t> gold_standard = {0x130002, 0xc, 0x1000A, 0xc, 0xc, 0x46, 0x40e00000,
-        0, 0x60842, 0x26, 0x40a00000, 0, 0, 0, 0, 0, 0x41823, 0, 0, 0, 0, 0, 0, 0xc};
+    std::vector<uint32_t> gold_standard = {0x120002, 0xc, 0x1000A, 0xc, 0xc, 0x46, 0x40e00000,
+        0, 0x60842, 0x26, 0x40a00000, 0, 0, 0, 0, 0x41823, 0, 0, 0, 0, 0, 0, 0xc};
 
     ASSERT_EQ(gold_standard, result);
 
@@ -1862,8 +1861,8 @@ TEST(EndToEndC, csel_crash) {
     ASSERT_TRUE(compiler.compile(1));
     std::vector<uint32_t> result =  compiler.get_executable();
 
-    std::vector<uint32_t> gold_standard = {0x90005, 0xc, 0x2000C, 0x3000D, 0x1000E, 0x10032, 0xc, 0xc,
-        0x8002b, 0, 0x6109b, 0, 0, 0x2008e, 0, 0, 0xc};
+    std::vector<uint32_t> gold_standard = {0xb0005, 0xc, 0x2000C, 0x3000D, 0x1000E, 0x10032, 0xc, 0xc,
+        0x8002b, 0, 0, 0, 0x6109b, 0, 0, 0x2008e, 0, 0, 0xc};
 
     ASSERT_EQ(gold_standard, result);
 
@@ -1903,10 +1902,10 @@ TEST(EndToEndC, multi_csel_wrong_condition) {
     ASSERT_TRUE(compiler.compile(1));
     std::vector<uint32_t> result =  compiler.get_executable();
 
-    std::vector<uint32_t> gold_standard = {0x100006, 0xc,
+    std::vector<uint32_t> gold_standard = {0x120006, 0xc,
         0x2000C, 0x3000D, 0x1000E, 0x20032, 0x10033,
         0xc, 0xc,
-        0x8002b, 0,  0x2008e, 0, 0, 0x6103b, 0, 0, 0x4002e, 0x6009b, 0, 0, 0x2008e, 0, 0, 0xc};
+        0x8002b, 0, 0, 0,  0x2008e, 0, 0, 0x6103b, 0, 0, 0x4002e, 0x6009b, 0, 0, 0x2008e, 0, 0, 0xc};
 
     ASSERT_EQ(gold_standard, result);
 
@@ -1954,8 +1953,8 @@ TEST(EndToEndC, conditional_cselization) {
     ASSERT_TRUE(compiler.compile(1));
     std::vector<uint32_t> result =  compiler.get_executable();
 
-    std::vector<uint32_t> gold_standard = {0x180007, 0xc, 0x1000C, 0x2000D, 0x3000E, 0x10032, 0x3e0033, 0x3f0034, 0xc, 0xc,
-        0x8006a, 0x66, 0x42520000, 0xa008e, 0, 0,  0x7f8bb, 0, 0, 0x7e00ae, 0xa008e,0, 0, 0x7c18bb, 0, 0, 0x7c00ae,
+    std::vector<uint32_t> gold_standard = {0x1a0007, 0xc, 0x1000C, 0x2000D, 0x3000E, 0x10032, 0x3e0033, 0x3f0034, 0xc, 0xc,
+        0x8006a, 0, 0x66, 0x42520000, 0, 0xa008e, 0, 0,  0x7f8bb, 0, 0, 0x7e00ae, 0xa008e,0, 0, 0x7c18bb, 0, 0, 0x7c00ae,
         0x2109b, 0, 0, 0x2008e, 0, 0, 0xc};
 
     ASSERT_EQ(gold_standard, result);
@@ -1999,8 +1998,8 @@ TEST(EndToEndC, ternary_in_if) {
     ASSERT_TRUE(compiler.compile(1));
     std::vector<uint32_t> result =  compiler.get_executable();
 
-    std::vector<uint32_t> gold_standard = {0xD0006, 0xc, 0x3000C, 0x4000D, 0x2000E, 0x1000f, 0x20032, 0xc, 0xc,
-        0xa002b, 0, 0x818bb, 0, 0x2004a, 0, 0xa203b, 0, 0, 0x4002e, 0, 0, 0xc};
+    std::vector<uint32_t> gold_standard = {0x100006, 0xc, 0x3000C, 0x4000D, 0x2000E, 0x1000f, 0x20032, 0xc, 0xc,
+        0xa002b, 0, 0, 0, 0x818bb, 0x2004a, 0, 0x0, 0, 0xa203b, 0, 0, 0x4002e, 0, 0, 0xc};
 
     ASSERT_EQ(gold_standard, result);
 
@@ -2036,8 +2035,8 @@ TEST(EndToEndC, common_csel_c_operand) {
     ASSERT_TRUE(compiler.compile(1));
     std::vector<uint32_t> result =  compiler.get_executable();
 
-    std::vector<uint32_t> gold_standard = {0x90004, 0xc, 0x2000C, 0x1000F, 0x10032, 0xc,0x1000D, 0xc,
-        0x6002b, 0, 0x202107b, 0, 0, 0x2006e, 0, 0, 0xc};
+    std::vector<uint32_t> gold_standard = {0xb0004, 0xc, 0x2000C, 0x1000F, 0x10032, 0xc,0x1000D, 0xc,
+        0x6002b, 0, 0, 0, 0x202107b, 0, 0, 0x2006e, 0, 0, 0xc};
 
     ASSERT_EQ(gold_standard, result);
 

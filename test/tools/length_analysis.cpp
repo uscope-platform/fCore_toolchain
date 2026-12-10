@@ -41,7 +41,7 @@ ASSERT_TRUE(compiler.compile(1));
 auto exec = compiler.get_executable();
 
 std::vector<uint32_t> reference_program = {
-        0x60003,
+        0x70003,
         0xc,
         0x10005,
         0x20006,
@@ -52,10 +52,11 @@ std::vector<uint32_t> reference_program = {
         0x46,
         0x4189999a,
         0x0,
+        0x0,
         0xc
     };
 
-    ASSERT_EQ(exec.size(), 12);
+    ASSERT_EQ(exec.size(), 13);
     ASSERT_EQ(exec, reference_program);
 
 
