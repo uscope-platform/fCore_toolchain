@@ -31,12 +31,17 @@ struct fuzzer_config {
     uint16_t max_program_size = 150;
     uint32_t rng_seed;
     std::pair<float, float> rng_float_params;
+    /// how many channels the core runs each program on, the stalls the program needs depend on it
+    uint8_t n_channels = 1;
 };
 
 struct fuzzing_package {
     std::vector<uint32_t> binary;
-    std::map<uint32_t, float> inputs;
+    /// the values each input register starts with, one for every channel, or a single one that all of them get
+    std::map<uint32_t, std::vector<float>> inputs;
     std::string reference;
+    /// the number of channels the binary is compiled for
+    uint8_t n_channels = 1;
 };
 
 #endif //FCORE_TOOLCHAIN_FUZZER_METADATA_HPP

@@ -24,11 +24,15 @@ namespace fcore {
         if (config.max_inputs > config.active_regs){
             return fail(error_code::invalid_argument, "There needs to be enough registers active to fit all the possible inputs");
         }
+        if (config.n_channels == 0){
+            return fail(error_code::invalid_argument, "The core needs at least one channel");
+        }
         return fuzzer(config);
     }
 
     fuzzing_package fuzzer::generate_binary() {
         fuzzing_package result;
+        result.n_channels = config.n_channels;
         std::vector<uint32_t> active_registers;
         instruction_stream program;
         uint8_t n_inputs = rng.generate_int({config.min_inputs, config.max_inputs});
@@ -38,7 +42,8 @@ namespace fcore {
                 reg_n =  rng.generate_int({1, config.active_regs});
             } while (result.inputs.contains(reg_n));
             active_registers.push_back(reg_n);
-            result.inputs[reg_n] = rng.generate_float();
+            // different on every channel, so that a channel that gets the value of another one shows
+            for (int channel = 0; channel < config.n_channels; channel++) result.inputs[reg_n].push_back(rng.generate_float());
         }
         auto size = rng.generate_int({config.min_program_size, config.max_program_size});
 
@@ -53,12 +58,18 @@ namespace fcore {
         return result;
     }
 
-    result<std::vector<uint32_t>> fuzzer::emulate(const fuzzing_package& pkg){
+    result<std::vector<std::vector<uint32_t>>> fuzzer::emulate(const fuzzing_package& pkg){
 
         emulator_v2::emulator_manager emu_manager;
         if(auto set = emu_manager.set_fuzz_package("fuzz_core", pkg); !set) return fail(std::move(set).error());
         if(auto emulated = emu_manager.emulate(); !emulated) return fail(std::move(emulated).error());
-        return emu_manager.dump_memory("fuzz_core",0);
+        std::vector<std::vector<uint32_t>> channels;
+        for(uint32_t channel = 0; channel < pkg.n_channels; channel++){
+            auto memory = emu_manager.dump_memory("fuzz_core", channel);
+            if(!memory) return fail(std::move(memory).error());
+            channels.push_back(std::move(memory).value());
+        }
+        return channels;
     }
 
 
@@ -66,8 +77,7 @@ namespace fcore {
 
         std::shared_ptr<instrumentation_core> ic = nullptr;
 
-        std::vector<int> io_res;
-        stream_pass_manager sman(io_res, ic, stream_pass_manager::high_level_language);
+        stream_pass_manager sman(ic, stream_pass_manager::high_level_language, config.n_channels);
 
 
         // the fuzzer builds valid streams by construction, a failure here is a bug in the toolchain or the generator
@@ -157,8 +167,10 @@ namespace fcore {
     void fuzzer::generate_reference_model(fuzzing_package &pkg,const instruction_stream &s) {
 
         std::stringstream r_stream;
-        for (auto &[reg, val]: pkg.inputs){
-            r_stream << fmt::format("r{} = {}\n", reg, val);
+        for (auto &[reg, values]: pkg.inputs){
+            r_stream << fmt::format("r{} = {}", reg, values.front());
+            for (size_t channel = 1; channel < values.size(); channel++) r_stream << fmt::format(", {}", values[channel]);
+            r_stream << "\n";
         }
         for (auto &instr: s){
             r_stream <<  instr.to_c() + "\n";

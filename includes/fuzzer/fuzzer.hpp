@@ -39,7 +39,8 @@ namespace fcore{
         /// Fails if the configuration is not consistent, for example if the inputs do not fit in the active registers
         [[nodiscard]] static result<fuzzer> create(const fuzzer_config &config);
         fuzzing_package generate_binary();
-        [[nodiscard]] result<std::vector<uint32_t>> emulate(const fuzzing_package &pkg);
+        /// The registers each channel has at the end of the program
+        [[nodiscard]] result<std::vector<std::vector<uint32_t>>> emulate(const fuzzing_package &pkg);
     private:
         explicit fuzzer(const fuzzer_config &config);
         static void generate_reference_model(fuzzing_package &pkg, const instruction_stream &s);

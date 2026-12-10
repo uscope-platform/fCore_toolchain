@@ -18,6 +18,8 @@
 #include <gtest/gtest.h>
 
 #include "fuzzer/fuzzer.hpp"
+#include "emulator/v2/emulator_manager.hpp"
+#include "backend/binary_generator.hpp"
 #include "result_helpers.hpp"
 namespace fcore {
     TEST( fuzzer, program_generation) {
@@ -84,7 +86,8 @@ namespace fcore {
         EXPECT_EQ(check_inputs.size(), res.inputs.size());
         for (auto &k : check_inputs | std::views::keys) {
             ASSERT_TRUE(res.inputs.contains(k));
-            ASSERT_FLOAT_EQ(res.inputs[k], check_inputs[k]);
+            ASSERT_EQ(res.inputs[k].size(), 1);
+            ASSERT_FLOAT_EQ(res.inputs[k][0], check_inputs[k]);
         }
 
     }
@@ -122,10 +125,10 @@ namespace fcore {
         fuzzing_package pkg;
         pkg.binary = test_exec;
         pkg.inputs = {
-                {2, 153.097794},
-                {1, 124.245865},
+                {2, {153.097794}},
+                {1, {124.245865}},
         };
-        auto mem = expect_value(f.emulate(pkg));
+        auto mem = expect_value(f.emulate(pkg)).at(0);
         std::vector<float> result(mem.size());
         std::transform(mem.begin(), mem.end(), result.begin(),
                        [](uint32_t val) { return std::bit_cast<float>(val); });
@@ -156,7 +159,7 @@ namespace fcore {
 
 
         auto pkg = f.generate_binary();
-        auto mem = expect_value(f.emulate(pkg));
+        auto mem = expect_value(f.emulate(pkg)).at(0);
         std::vector<float> result(mem.size());
         std::transform(mem.begin(), mem.end(), result.begin(),
                        [](uint32_t val) { return std::bit_cast<float>(val); });
@@ -174,4 +177,40 @@ TEST(fuzzer, configuration_with_more_inputs_than_registers_is_rejected) {
     auto created = fcore::fuzzer::create(cfg);
     ASSERT_FALSE(created);
     EXPECT_EQ(created.error().code, fcore::error_code::invalid_argument);
+}
+
+namespace fcore {
+
+TEST(fuzzer, every_channel_runs_the_program) {
+    fuzzing_package package;
+    // add r1, r2 into r3
+    instruction_stream program;
+    auto reg = [](const std::string &name, uint32_t n) {
+        auto v = std::make_shared<variable>(name);
+        v->set_bound_reg(n);
+        return v;
+    };
+    program.push_back(instruction_variant(register_instruction(opcode_add, reg("r1", 1), reg("r2", 2), reg("r3", 3))));
+    // the result of the add has to be out before the program stops
+    for(int i = 0; i < 6; i++) program.push_back(instruction_variant(independent_instruction(opcode_nop)));
+    program.push_back(instruction_variant(independent_instruction(opcode_stop)));
+    std::map<std::string, std::vector<uint32_t>> dma_map;
+    auto io_map = std::make_shared<std::map<std::string, std::vector<io_map_entry>>>();
+    binary_generator writer;
+    writer.process_stream(program, dma_map, io_map, false);
+
+    package.binary = writer.generate_hex(false);
+    // r1 differs between the channels, r2 is the same for all of them
+    package.inputs = {{1, {2.0f, 10.0f, 100.0f}}, {2, {3.0f}}};
+    package.n_channels = 3;
+
+    emulator_v2::emulator_manager emulator;
+    ASSERT_TRUE(emulator.set_fuzz_package("fuzz_core", package));
+    ASSERT_TRUE(emulator.emulate());
+    for(uint32_t channel = 0; channel < 3; channel++) {
+        auto memory = emulator.dump_memory("fuzz_core", channel);
+        ASSERT_TRUE(memory);
+        EXPECT_EQ(std::bit_cast<float>(memory.value()[3]), package.inputs[1][channel] + 3.0f) << "channel " << channel;
+    }
+}
 }

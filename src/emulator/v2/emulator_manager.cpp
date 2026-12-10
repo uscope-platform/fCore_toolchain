@@ -634,23 +634,27 @@ namespace fcore::emulator_v2 {
         // the runner is looked up by the name of its program, which has to be the id of the core
         fuzz_bundle.name = core_id;
         fuzz_bundle.sampling_frequency = 1e3;
-        fuzz_bundle.active_channels = 1;
+        fuzz_bundle.active_channels = pkg.n_channels;
         fuzz_bundle.execution_order = 1;
         fuzz_bundle.efi_selector = efi_none;
         fuzz_bundle.comparator_type = comparator_full;
         fuzz_bundle.memories = {};
 
         auto dummy_bus = std::make_shared<bus_allocator>();
-        for (auto &[addr, val]: pkg.inputs){
+        for (auto &[addr, values]: pkg.inputs){
+            if(values.size() != 1 && values.size() != pkg.n_channels) {
+                return fail(error_code::invalid_argument, "The input register " + std::to_string(addr) + " needs one value, or one for each channel");
+            }
             emulator_input_specs in;
             in.name = "in_" + std::to_string(addr);
-            in.channel = {0};
+            for(uint32_t channel = 0; channel < pkg.n_channels; channel++) in.channel.push_back(channel);
             in.vector_size = 1;
             in.is_vector = false;
             in.source_type = constant_input;
             in.metadata.suggested_address = {addr};
             in.metadata.type = type_float;
-            in.data = {std::vector<float>{val}};
+            // an input with a single value gives it to every channel
+            for(float value : values) in.data.emplace_back(std::vector<float>{value});
             fuzz_bundle.input.push_back(in);
 
             core_endpoint ep;
@@ -659,7 +663,7 @@ namespace fcore::emulator_v2 {
             ep.endpoint_class = core_iom_input;
             ep.is_vector = false;
             ep.vector_size = 1;
-            ep.channels = 1;
+            ep.channels = pkg.n_channels;
             ep.bus_addresses = {addr};
             dummy_bus->add_destination(core_id, in.name, ep);
         }
