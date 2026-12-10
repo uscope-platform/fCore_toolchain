@@ -19,6 +19,14 @@
 
 namespace fcore::emulator_v2{
 
+    // The multiplier and the reciprocal of the core flush denormals, the adder keeps them. A denormal operand is a zero
+    // with its sign, and so is a result below the smallest normal number
+    namespace {
+        float flush_denormal(float value) {
+            return std::fpclassify(value) == FP_SUBNORMAL ? std::copysign(0.0f, value) : value;
+        }
+    }
+
     result<uint32_t> gp_executor::execute_add(uint32_t a, uint32_t b) {
         auto op_a = uint32_to_float(a);
         auto op_b = uint32_to_float(b);
@@ -34,15 +42,21 @@ namespace fcore::emulator_v2{
     }
 
     result<uint32_t> gp_executor::execute_mul(uint32_t a, uint32_t b) {
-        auto op_a = uint32_to_float(a);
-        auto op_b = uint32_to_float(b);
+        auto op_a = flush_denormal(uint32_to_float(a));
+        auto op_b = flush_denormal(uint32_to_float(b));
         auto res = op_a * op_b;
+        // whether the result is too small is decided as if the exponent had no lower limit: the product is exact in a
+        // double, and the scale keeps its rounding to a float away from the denormals
+        const auto scaled = static_cast<float>(static_cast<double>(op_a) * static_cast<double>(op_b) * 0x1p100);
+        if(std::fabs(scaled) < 0x1p-26f) res = std::copysign(0.0f, res);
         return float_to_uint32(res);
     }
 
     result<uint32_t> gp_executor::execute_rec(uint32_t a) {
-        auto op_a = uint32_to_float(a);
+        auto op_a = flush_denormal(uint32_to_float(a));
         auto res = 1.0f/op_a;
+        // the reciprocal of anything bigger than 2^126 is below the smallest normal number
+        if(std::fabs(op_a) > 0x1p126f) res = std::copysign(0.0f, op_a);
         return float_to_uint32(res);
     }
 
